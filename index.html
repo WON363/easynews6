@@ -17,6 +17,27 @@
       --accent-soft: #eef2ff;
       --warn-bg: #fffbeb;
       --warn-border: #fde68a;
+
+      /* 섹션별 고유 컬러 */
+      --cat-general-main: #4f46e5;
+      --cat-general-soft: #eef2ff;
+      --cat-general-border: #c7d2fe;
+
+      --cat-economy-main: #059669;
+      --cat-economy-soft: #ecfdf5;
+      --cat-economy-border: #a7f3d0;
+
+      --cat-it-main: #2563eb;
+      --cat-it-soft: #eff6ff;
+      --cat-it-border: #bfdbfe;
+
+      --cat-politics-main: #7c3aed;
+      --cat-politics-soft: #f5f3ff;
+      --cat-politics-border: #ddd6fe;
+
+      --cat-global-main: #d97706;
+      --cat-global-soft: #fffbeb;
+      --cat-global-border: #fde68a;
     }
 
     * {
@@ -136,14 +157,71 @@
       padding: 8px 14px;
       border-radius: 999px;
       font-size: 0.88rem;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
+      transition: all 0.15s ease;
     }
 
-    .tab-btn.active {
+    /* 섹션별 필터 탭 기본/활성 색상 */
+    .tab-btn[data-cat="전체"].active {
       background: var(--primary);
       color: #fff;
       border-color: var(--primary);
+    }
+
+    .tab-btn[data-cat="종합"] {
+      background: var(--cat-general-soft);
+      color: var(--cat-general-main);
+      border-color: var(--cat-general-border);
+    }
+    .tab-btn[data-cat="종합"].active {
+      background: var(--cat-general-main);
+      color: #fff;
+      border-color: var(--cat-general-main);
+    }
+
+    .tab-btn[data-cat="경제"] {
+      background: var(--cat-economy-soft);
+      color: var(--cat-economy-main);
+      border-color: var(--cat-economy-border);
+    }
+    .tab-btn[data-cat="경제"].active {
+      background: var(--cat-economy-main);
+      color: #fff;
+      border-color: var(--cat-economy-main);
+    }
+
+    .tab-btn[data-cat="IT/과학"] {
+      background: var(--cat-it-soft);
+      color: var(--cat-it-main);
+      border-color: var(--cat-it-border);
+    }
+    .tab-btn[data-cat="IT/과학"].active {
+      background: var(--cat-it-main);
+      color: #fff;
+      border-color: var(--cat-it-main);
+    }
+
+    .tab-btn[data-cat="정치"] {
+      background: var(--cat-politics-soft);
+      color: var(--cat-politics-main);
+      border-color: var(--cat-politics-border);
+    }
+    .tab-btn[data-cat="정치"].active {
+      background: var(--cat-politics-main);
+      color: #fff;
+      border-color: var(--cat-politics-main);
+    }
+
+    .tab-btn[data-cat="글로벌"] {
+      background: var(--cat-global-soft);
+      color: var(--cat-global-main);
+      border-color: var(--cat-global-border);
+    }
+    .tab-btn[data-cat="글로벌"].active {
+      background: var(--cat-global-main);
+      color: #fff;
+      border-color: var(--cat-global-main);
     }
 
     .search-input {
@@ -210,13 +288,55 @@
       gap: 8px;
     }
 
+    /* 섹션별 배지 & 키워드 컬러 테마 */
     .badge {
-      background: var(--accent-soft);
-      color: var(--accent);
       font-weight: 700;
       padding: 3px 9px;
       border-radius: 999px;
       font-size: 0.76rem;
+    }
+
+    .kw {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .theme-general .badge,
+    .theme-general .kw {
+      background: var(--cat-general-soft);
+      color: var(--cat-general-main);
+      border-color: var(--cat-general-border);
+    }
+
+    .theme-economy .badge,
+    .theme-economy .kw {
+      background: var(--cat-economy-soft);
+      color: var(--cat-economy-main);
+      border-color: var(--cat-economy-border);
+    }
+
+    .theme-it .badge,
+    .theme-it .kw {
+      background: var(--cat-it-soft);
+      color: var(--cat-it-main);
+      border-color: var(--cat-it-border);
+    }
+
+    .theme-politics .badge,
+    .theme-politics .kw {
+      background: var(--cat-politics-soft);
+      color: var(--cat-politics-main);
+      border-color: var(--cat-politics-border);
+    }
+
+    .theme-global .badge,
+    .theme-global .kw {
+      background: var(--cat-global-soft);
+      color: var(--cat-global-main);
+      border-color: var(--cat-global-border);
     }
 
     .card-title {
@@ -241,15 +361,6 @@
       margin-bottom: 10px;
     }
 
-    .kw {
-      background: var(--surface-soft);
-      border: 1px solid var(--line);
-      color: #334155;
-      font-size: 0.78rem;
-      padding: 3px 9px;
-      border-radius: 999px;
-    }
-
     /* 모바일·PC 본문 잘림 방지 */
     .card-summary {
       margin: 0;
@@ -270,6 +381,12 @@
       font-weight: 700;
       color: var(--accent);
     }
+
+    .theme-general .card-footer { color: var(--cat-general-main); }
+    .theme-economy .card-footer { color: var(--cat-economy-main); }
+    .theme-it .card-footer { color: var(--cat-it-main); }
+    .theme-politics .card-footer { color: var(--cat-politics-main); }
+    .theme-global .card-footer { color: var(--cat-global-main); }
 
     .more-btn {
       display: block;
@@ -484,7 +601,7 @@
   </div>
 
   <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true">
-    <div class="modal">
+    <div class="modal" id="modalBox">
       <div class="modal-top">
         <div class="card-meta-left">
           <span class="badge" id="modalCategory"></span>
@@ -525,6 +642,23 @@
     let selectedCategory = "전체";
     let searchQuery = "";
     let visibleCount = 10;
+
+    function getCategoryThemeClass(category) {
+      switch (category) {
+        case "종합":
+          return "theme-general";
+        case "경제":
+          return "theme-economy";
+        case "IT/과학":
+          return "theme-it";
+        case "정치":
+          return "theme-politics";
+        case "글로벌":
+          return "theme-global";
+        default:
+          return "theme-general";
+      }
+    }
 
     function formatOnlyDate(rawDate, fallbackUpdatedAt = "") {
       const src = (rawDate || fallbackUpdatedAt || "").trim();
@@ -575,9 +709,10 @@
 
       grid.innerHTML = slice.map((item) => {
         const dateStr = formatOnlyDate(item.date);
+        const themeClass = getCategoryThemeClass(item.category);
         const kws = (item.keywords || []).slice(0, 4).map((k) => `<span class="kw">#${escapeHtml(k)}</span>`).join("");
         return `
-          <article class="card" data-id="${escapeHtml(item.date + '|' + item.headline)}">
+          <article class="card ${themeClass}" data-id="${escapeHtml(item.date + '|' + item.headline)}">
             <div>
               <div class="card-meta">
                 <div class="card-meta-left">
@@ -612,6 +747,9 @@
 
     function openModal(item) {
       const dateStr = formatOnlyDate(item.date);
+      const modalBox = document.getElementById("modalBox");
+      modalBox.className = `modal ${getCategoryThemeClass(item.category)}`;
+
       document.getElementById("modalCategory").textContent = item.category || "종합";
       document.getElementById("modalSourceDate").textContent = `${item.source || ""} · ${dateStr}`;
       document.getElementById("modalTitle").textContent = item.headline || "";
