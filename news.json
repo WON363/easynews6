@@ -1,0 +1,17 @@
+{
+  "updatedAt": "2026.12.16 06:00 업데이트",
+  "articles": [
+    {
+      "category": "경제",
+      "source": "easynews6 브리핑",
+      "time": "06:00",
+      "headline": "자동 뉴스 업데이트 시스템 준비 완료",
+      "subtitle": "매일 오전 6시, 주요 언론사 RSS 피드와 Gemini AI가 최신 기사를 자동으로 요약해 업로드합니다",
+      "keywords": ["자동업데이트", "AI뉴스요약", "easynews6"],
+      "summary": "매일 아침 6시 정각에 최신 뉴스가 자동으로 수집되어 이 화면에 게시됩니다. 각 기사 카드에서 핵심 키워드와 3줄 요약을 바로 확인할 수 있습니다.",
+      "easySummary": "앞으로 직접 기사를 올리실 필요가 없습니다. 매일 새벽 6시에 자동화 로봇이 주요 뉴스를 읽어온 뒤, 초등학생도 이해할 수 있는 쉬운 설명과 함께 웹사이트를 최신 상태로 바꿔줍니다.",
+      "originalText": "이 페이지는 GitHub Actions와 Gemini API를 통해 매일 한국 시간 오전 6시에 자동으로 갱신됩니다.",
+      "url": "https://easynews6.netlify.app"
+    }
+  ]
+}
