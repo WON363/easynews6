@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>easynews6 - 오늘 꼭 알아야 할 주요 뉴스</title>
+  <meta property="og:title" content="easynews6 - 매일 아침 3분 쉬운 뉴스 브리핑" />
+  <meta property="og:description" content="종합·경제·IT·정치·글로벌 핵심 뉴스를 중학생도 이해할 수 있게 쉽게 풀어드립니다." />
+  <meta property="og:url" content="https://easynews6.netlify.app/" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="easynews6" />
+  <meta name="theme-color" content="#4f46e5" />
   <style>
     :root {
       --bg: #f6f8fb;
@@ -59,6 +65,63 @@
       padding: 20px 16px 64px;
     }
 
+    /* 홈 화면 추가 배너 */
+    .install-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #1e1b4b;
+      color: #ffffff;
+      padding: 12px 16px;
+      border-radius: 14px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .install-banner.hidden {
+      display: none;
+    }
+
+    .install-banner-text {
+      font-size: 0.86rem;
+      line-height: 1.45;
+      word-break: keep-all;
+    }
+
+    .install-banner-text strong {
+      color: #c7d2fe;
+    }
+
+    .install-banner-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .install-btn {
+      background: #6366f1;
+      color: #ffffff;
+      border: none;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .install-close {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 1.15rem;
+      cursor: pointer;
+      padding: 2px 6px;
+      line-height: 1;
+    }
+
     /* 상단 바 */
     .top-bar {
       display: flex;
@@ -99,6 +162,25 @@
       font-size: 0.82rem;
       color: var(--muted);
       margin: 2px 0 0;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mini-install-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--line);
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
     }
 
     .update-pill {
@@ -162,7 +244,6 @@
       transition: all 0.15s ease;
     }
 
-    /* 섹션별 필터 탭 기본/활성 색상 */
     .tab-btn[data-cat="전체"].active {
       background: var(--primary);
       color: #fff;
@@ -361,7 +442,6 @@
       margin-bottom: 10px;
     }
 
-    /* 모바일·PC 본문 잘림 방지 */
     .card-summary {
       margin: 0;
       font-size: 0.93rem;
@@ -401,7 +481,7 @@
       cursor: pointer;
     }
 
-    /* 상세 모달 */
+    /* 모달 공통 */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -426,6 +506,10 @@
       border-radius: 20px;
       padding: 24px;
       box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+    }
+
+    .install-guide-modal {
+      max-width: 440px;
     }
 
     @media (max-width: 600px) {
@@ -563,10 +647,32 @@
       white-space: pre-line;
       word-break: keep-all;
     }
+
+    .guide-step {
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      word-break: keep-all;
+    }
   </style>
 </head>
 <body>
   <div class="container">
+    <!-- 홈 화면 추가 안내 배너 -->
+    <div class="install-banner" id="installBanner">
+      <div class="install-banner-text">
+        📱 <strong>홈 화면에 추가</strong>하면 매일 아침 앱처럼 터치 한 번으로 바로 볼 수 있어요!
+      </div>
+      <div class="install-banner-actions">
+        <button class="install-btn" id="bannerInstallBtn">홈 화면에 추가</button>
+        <button class="install-close" id="bannerCloseBtn" aria-label="배너 닫기">&times;</button>
+      </div>
+    </div>
+
     <header class="top-bar">
       <div class="brand">
         <div class="brand-logo">E6</div>
@@ -575,7 +681,10 @@
           <p class="brand-sub">매일 주요 뉴스 브리핑 · 핵심 &amp; 쉬운 요약</p>
         </div>
       </div>
-      <div class="update-pill" id="updatedAtBadge">업데이트 확인 중</div>
+      <div class="top-actions">
+        <button class="mini-install-btn" id="headerInstallBtn">📲 앱처럼 홈에 추가</button>
+        <div class="update-pill" id="updatedAtBadge">업데이트 확인 중</div>
+      </div>
     </header>
 
     <section>
@@ -600,6 +709,7 @@
     </section>
   </div>
 
+  <!-- 뉴스 상세 모달 -->
   <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true">
     <div class="modal" id="modalBox">
       <div class="modal-top">
@@ -637,11 +747,74 @@
     </div>
   </div>
 
+  <!-- 홈 화면 추가 안내 모달 (iOS Safari 및 기타 브라우저용) -->
+  <div class="modal-backdrop" id="installGuideModal" role="dialog" aria-modal="true">
+    <div class="modal install-guide-modal">
+      <div class="modal-top">
+        <strong>📲 홈 화면에 추가하는 방법</strong>
+        <button class="close-btn" id="closeInstallGuideBtn" aria-label="닫기">&times;</button>
+      </div>
+      <div class="guide-step">
+        <strong>🍎 아이폰 (Safari)</strong><br />
+        1. 화면 맨 아래 가운데 <strong>공유 버튼(□↑)</strong>을 누릅니다.<br />
+        2. 아래로 내려 <strong>[홈 화면에 추가]</strong>를 선택하고 <strong>[추가]</strong>를 누릅니다.
+      </div>
+      <div class="guide-step" style="margin-bottom: 0;">
+        <strong>🤖 갤럭시 · 안드로이드 (Chrome / 삼성인터넷)</strong><br />
+        1. 우측 상단(또는 하단) <strong>메뉴(⋮ 또는 ≡)</strong> 버튼을 누릅니다.<br />
+        2. <strong>[홈 화면에 추가]</strong> 또는 <strong>[앱 설치]</strong>를 누르면 바탕화면에 아이콘이 생깁니다.
+      </div>
+    </div>
+  </div>
+
   <script>
     let allArticles = [];
     let selectedCategory = "전체";
     let searchQuery = "";
     let visibleCount = 10;
+    let deferredInstallPrompt = null;
+
+    // 이미 홈 화면 앱으로 실행 중이거나 사용자가 닫은 경우 상단 배너 숨김
+    const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    const installBanner = document.getElementById("installBanner");
+    if (isStandalone || localStorage.getItem("hideInstallBanner") === "1") {
+      installBanner.classList.add("hidden");
+    }
+
+    // 안드로이드/크롬 원클릭 설치 프롬프트 감지
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    async function handleInstallClick() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const result = await deferredInstallPrompt.userChoice;
+        if (result.outcome === "accepted") {
+          installBanner.classList.add("hidden");
+        }
+        deferredInstallPrompt = null;
+        return;
+      }
+      document.getElementById("installGuideModal").classList.add("open");
+    }
+
+    document.getElementById("bannerInstallBtn").addEventListener("click", handleInstallClick);
+    document.getElementById("headerInstallBtn").addEventListener("click", handleInstallClick);
+    document.getElementById("bannerCloseBtn").addEventListener("click", () => {
+      installBanner.classList.add("hidden");
+      localStorage.setItem("hideInstallBanner", "1");
+    });
+
+    document.getElementById("closeInstallGuideBtn").addEventListener("click", () => {
+      document.getElementById("installGuideModal").classList.remove("open");
+    });
+    document.getElementById("installGuideModal").addEventListener("click", (e) => {
+      if (e.target.id === "installGuideModal") {
+        document.getElementById("installGuideModal").classList.remove("open");
+      }
+    });
 
     function getCategoryThemeClass(category) {
       switch (category) {
