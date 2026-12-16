@@ -7,7 +7,7 @@ import google.generativeai as genai
 
 # 1. Gemini API 설정
 genai.configure(api_key=os.environ["GEMINI_API_KEY"])
-model = genai.GenerativeModel("gemini-2.5-flash")
+model = genai.GenerativeModel("gemini-3.5-flash-lite")
 
 # 2. 카테고리별 주요 언론사 RSS 목록
 RSS_FEEDS = [
