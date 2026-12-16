@@ -76,7 +76,7 @@ def parse_pub_date(pub_date_str: str, fallback_date: str) -> str:
 
 def load_existing_data() -> dict:
     if not os.path.exists("news.json"):
-        return {"updatedAt": "", "articles": []}
+        return {"updatedAt": "", "articles": [], "promptVersion": ""}
     try:
         with open("news.json", "r", encoding="utf-8") as f:
             data = json.load(f)
@@ -84,7 +84,7 @@ def load_existing_data() -> dict:
             return data
     except Exception as e:
         print(f"기존 news.json 읽기 실패: {e}")
-    return {"updatedAt": "", "articles": []}
+    return {"updatedAt": "", "articles": [], "promptVersion": ""}
 
 
 def fetch_daily_rss_items(today_str: str) -> list:
@@ -147,7 +147,6 @@ def fetch_historical_day_items(target_day: date) -> list:
                 source_el = item.find("source")
                 source_name = clean_html(source_el.text if source_el is not None else "")
 
-                # 제목 끝의 " - 언론사명" 분리
                 if " - " in raw_title:
                     t_part, s_part = raw_title.rsplit(" - ", 1)
                     raw_title = t_part.strip()
@@ -191,15 +190,18 @@ def summarize_day_articles(raw_articles: list, fixed_date: str, per_cat: int = 2
         return []
 
     prompt = f"""
-당신은 한국경제, 매일경제, 전자신문, SBS뉴스, 연합뉴스 등 공신력 있는 언론사의 핵심 헤드라인을 선별해 쉽게 풀어주는 뉴스 에디터입니다.
+당신은 중학생도 막힘없이 이해할 수 있도록 주요 뉴스를 쉽고 명쾌하게 정리해 주는 뉴스 에디터입니다.
 아래 수집 데이터에서 각 분야({', '.join(CATEGORIES)})마다 가장 화제가 된 핵심 헤드라인 기사를 정확히 {per_cat}건씩(총 {len(CATEGORIES) * per_cat}건) 골라 순수 JSON 배열만 출력하세요.
 
-[작성 규칙]
-1. 모든 기사의 'date'는 반드시 '{fixed_date}'로 통일하세요.
-2. 'source'는 공신력 있는 언론사명(한국경제, 매일경제, 전자신문, SBS뉴스, 연합뉴스 등)을 그대로 유지하세요.
-3. 'summary'는 모바일 화면에서 잘리지 않도록 공백 포함 100~140자 이내의 완결된 2문장으로 핵심만 작성하세요. ('...' 말줄임표 금지)
-4. 'easySummary'는 배경지식이 없어도 이해하기 쉽게 일상어와 비유로 풀어쓴 2문단 해설로 작성하세요.
-5. 'structure'는 기사를 빠르게 파악할 수 있도록 서론/본론/결론을 각각 1문장씩 개조식 핵심 문장으로 작성하세요.
+[작성 규칙 - 매우 중요]
+1. 눈높이: 어려운 경제·IT·시사 전문 용어나 딱딱한 한자어 대신 중학생이 한 번에 이해할 수 있는 쉬운 일상어로 풀어쓰세요. 꼭 필요한 전문 용어는 괄호 안에 쉬운 뜻을 짧게 덧붙이세요.
+2. 'date'는 반드시 '{fixed_date}'로 통일하고, 'source'는 한국경제, 매일경제, 전자신문, SBS뉴스, 연합뉴스 등 공신력 있는 언론사명을 유지하세요.
+3. 'summary' (메인 피드 카드용): 기사를 안 읽어도 핵심 사건과 결과가 바로 그려지도록 공백 포함 110~145자 이내의 완결된 2문장으로 작성하세요. ('...' 말줄임표 금지)
+4. 'easySummary' (쉬운 요약 박스): 배경지식이 전혀 없는 중학생도 단번에 이해할 수 있도록 생활 속 비유와 쉬운 예시를 들어 2문단으로 친절하게 설명하세요.
+5. 'structure' (핵심 요약 - 서론/본론/결론): 기사 원문을 직접 읽지 않아도 전체 줄거리와 요지가 머릿속에 그려지도록 작성하세요.
+   - 'intro' (서론): 무슨 일이 왜 시작되었는지 배경과 핵심 사건을 1~2문장으로 명확히 정리
+   - 'body' (본론): 구체적인 이유, 변화, 핵심 수치나 쟁점을 빠짐없이 짚어 기사의 알맹이를 1~2문장으로 정리
+   - 'conclusion' (결론): "앞으로 지켜봐야 한다" 같은 뻔한 말 대신, 이 기사가 궁극적으로 말하고자 하는 핵심 메시지와 우리 생활·사회에 미치는 실질적 의미를 정확히 짚어 1~2문장으로 작성
 
 [JSON 출력 스키마]
 [
@@ -207,15 +209,15 @@ def summarize_day_articles(raw_articles: list, fixed_date: str, per_cat: int = 2
     "category": "경제 | IT/과학 | 사회 | 글로벌 중 택1",
     "source": "언론사명",
     "date": "{fixed_date}",
-    "headline": "핵심이 드러나는 헤드라인",
-    "subtitle": "1줄 소제목",
+    "headline": "중학생도 바로 이해하는 명확한 헤드라인",
+    "subtitle": "핵심을 보충하는 1줄 소제목",
     "keywords": ["키워드1", "키워드2", "키워드3"],
-    "summary": "모바일 카드용 100~140자 이내 핵심 요약",
-    "easySummary": "쉬운 배경 설명 2문단",
+    "summary": "기사를 안 읽어도 내용이 그려지는 110~145자 이내 2문장 요약",
+    "easySummary": "중학생 눈높이에 맞춘 쉬운 배경 설명 2문단",
     "structure": {{
-      "intro": "서론 핵심 한 문장",
-      "body": "본론 핵심 한 문장",
-      "conclusion": "결론 핵심 한 문장"
+      "intro": "서론: 사건의 배경과 핵심 이슈",
+      "body": "본론: 구체적인 원인과 핵심 내용",
+      "conclusion": "결론: 기사가 말하고자 하는 핵심 요지와 시사점"
     }},
     "originalText": "수집된 기사 요지/본문 정리",
     "url": "원문 URL"
@@ -269,16 +271,17 @@ def deduplicate_and_sort(articles: list) -> list:
 
 
 def main():
+    PROMPT_VERSION = "v2_middle_school_core_summary"
     existing_data = load_existing_data()
-    existing_articles = existing_data.get("articles", [])
-    existing_dates = {a.get("date") for a in existing_articles if a.get("date")}
+    is_version_upgraded = existing_data.get("promptVersion") != PROMPT_VERSION
+    existing_articles = [] if is_version_upgraded else existing_data.get("articles", [])
 
     now_kst = datetime.now(KST)
     today_str = now_kst.strftime("%Y.%m.%d")
 
     all_articles = list(existing_articles)
 
-    # 1. 2026.12.01 ~ 2026.12.15 중 비어 있는 날짜만 실제 해당 날짜 기사로 채우기 (최초 1회)
+    # 1. 2026.12.01 ~ 2026.12.15 중 비어 있는 날짜 기사를 실제 해당 날짜 기사로 채우기
     cur = BACKFILL_START
     while cur <= BACKFILL_END:
         d_str = cur.strftime("%Y.%m.%d")
@@ -303,6 +306,7 @@ def main():
     final_articles = deduplicate_and_sort(all_articles)
 
     result = {
+        "promptVersion": PROMPT_VERSION,
         "updatedAt": f"{today_str} 업데이트",
         "articles": final_articles,
     }
