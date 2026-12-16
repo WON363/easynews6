@@ -469,9 +469,10 @@
       <div class="controls">
         <div class="tabs" id="categoryTabs">
           <button class="tab-btn active" data-cat="전체">전체</button>
+          <button class="tab-btn" data-cat="종합">종합</button>
           <button class="tab-btn" data-cat="경제">경제</button>
           <button class="tab-btn" data-cat="IT/과학">IT/과학</button>
-          <button class="tab-btn" data-cat="사회">사회</button>
+          <button class="tab-btn" data-cat="정치">정치</button>
           <button class="tab-btn" data-cat="글로벌">글로벌</button>
         </div>
         <input type="search" class="search-input" id="searchInput" placeholder="키워드, 헤드라인 검색..." />
@@ -523,7 +524,7 @@
     let allArticles = [];
     let selectedCategory = "전체";
     let searchQuery = "";
-    let visibleCount = 12;
+    let visibleCount = 10;
 
     function formatOnlyDate(rawDate, fallbackUpdatedAt = "") {
       const src = (rawDate || fallbackUpdatedAt || "").trim();
@@ -580,7 +581,7 @@
             <div>
               <div class="card-meta">
                 <div class="card-meta-left">
-                  <span class="badge">${escapeHtml(item.category || "뉴스")}</span>
+                  <span class="badge">${escapeHtml(item.category || "종합")}</span>
                   <span>${escapeHtml(item.source || "")}</span>
                 </div>
                 <span>${escapeHtml(dateStr)}</span>
@@ -611,7 +612,7 @@
 
     function openModal(item) {
       const dateStr = formatOnlyDate(item.date);
-      document.getElementById("modalCategory").textContent = item.category || "뉴스";
+      document.getElementById("modalCategory").textContent = item.category || "종합";
       document.getElementById("modalSourceDate").textContent = `${item.source || ""} · ${dateStr}`;
       document.getElementById("modalTitle").textContent = item.headline || "";
       document.getElementById("modalSubtitle").textContent = item.subtitle || "";
@@ -625,7 +626,7 @@
       const struct = item.structure || {};
       document.getElementById("modalIntro").textContent = struct.intro || item.subtitle || item.headline || "";
       document.getElementById("modalBody").textContent = struct.body || item.summary || "";
-      document.getElementById("modalConclusion").textContent = struct.conclusion || "향후 관련 동향과 시장 반응에 주목할 필요가 있습니다.";
+      document.getElementById("modalConclusion").textContent = struct.conclusion || "우리 생활과 산업 전반에 직접적인 변화가 예상됩니다.";
 
       document.getElementById("modalOriginalText").textContent = item.originalText || item.summary || "";
       const linkEl = document.getElementById("modalOriginalLink");
@@ -654,18 +655,18 @@
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       selectedCategory = btn.getAttribute("data-cat");
-      visibleCount = 12;
+      visibleCount = 10;
       render();
     });
 
     document.getElementById("searchInput").addEventListener("input", (e) => {
       searchQuery = e.target.value;
-      visibleCount = 12;
+      visibleCount = 10;
       render();
     });
 
     document.getElementById("loadMoreBtn").addEventListener("click", () => {
-      visibleCount += 12;
+      visibleCount += 10;
       render();
     });
 
