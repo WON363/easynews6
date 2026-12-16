@@ -1,0 +1,37 @@
+name: Daily Easy News Update
+
+on:
+  schedule:
+    # 매일 한국 시간(KST) 오전 6시 0분 실행 (UTC 21:00)
+    - cron: '0 21 * * *'
+  workflow_dispatch: # GitHub에서 수동 테스트 버튼으로도 즉시 실행 가능
+
+permissions:
+  contents: write
+
+jobs:
+  update-news:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 저장소 코드 가져오기
+        uses: actions/checkout@v4
+
+      - name: Python 설치
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Gemini 라이브러리 설치
+        run: pip install google-generativeai
+
+      - name: 뉴스 수집 및 AI 요약 실행
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python update_news.py
+
+      - name: 변경된 news.json 자동 저장(커밋)
+        run: |
+          git config user.name "easynews6-bot"
+          git config user.email "bot@easynews6.local"
+          git add news.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Auto update news at 6:00 AM KST" && git push)
