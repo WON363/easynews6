@@ -3,285 +3,689 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>easynews6 — 매일 오전 6시 쉬운 뉴스</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <title>easynews6 - 오늘 꼭 알아야 할 주요 뉴스</title>
   <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --primary: #111827;
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
-      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
       -webkit-font-smoothing: antialiased;
     }
-    .line-clamp-3 {
-      display: -webkit-box;
-      -webkit-line-clamp: 3;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 16px 64px;
     }
+
+    /* 상단 바 */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 1.15rem;
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin: 2px 0 0;
+    }
+
+    .update-pill {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.82rem;
+      padding: 8px 14px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* 히어로 & 필터 */
+    .eyebrow {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      margin: 0 0 6px;
+    }
+
+    .hero-title {
+      font-size: 1.75rem;
+      font-weight: 800;
+      margin: 0 0 8px;
+      letter-spacing: -0.02em;
+      word-break: keep-all;
+    }
+
+    .hero-desc {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin: 0 0 20px;
+      word-break: keep-all;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .search-input {
+      width: 100%;
+      max-width: 280px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    /* 카드 그리드 */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    @media (max-width: 768px) {
+      .grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+      .search-input {
+        max-width: 100%;
+      }
+      .hero-title {
+        font-size: 1.45rem;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .card-meta-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+    }
+
+    .card-title {
+      margin: 8px 0 6px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      line-height: 1.4;
+      word-break: keep-all;
+    }
+
+    .card-subtitle {
+      margin: 0 0 10px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      word-break: keep-all;
+    }
+
+    .keywords {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .kw {
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      color: #334155;
+      font-size: 0.78rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    /* 모바일·PC 본문 잘림 방지 */
+    .card-summary {
+      margin: 0;
+      font-size: 0.93rem;
+      color: #1e293b;
+      line-height: 1.62;
+      word-break: keep-all;
+      overflow: visible;
+    }
+
+    .card-footer {
+      padding-top: 12px;
+      border-top: 1px solid #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .more-btn {
+      display: block;
+      margin: 24px auto 0;
+      padding: 11px 22px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    /* 상세 모달 */
     .modal-backdrop {
-      background-color: rgba(15, 23, 42, 0.55);
-      backdrop-filter: blur(4px);
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 720px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+    }
+
+    @media (max-width: 600px) {
+      .modal {
+        padding: 18px 16px;
+        border-radius: 16px;
+      }
+    }
+
+    .modal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .close-btn {
+      border: none;
+      background: transparent;
+      font-size: 1.4rem;
+      line-height: 1;
+      cursor: pointer;
+      color: var(--muted);
+      padding: 4px 8px;
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 1.35rem;
+      font-weight: 800;
+      line-height: 1.38;
+      word-break: keep-all;
+    }
+
+    .modal-subtitle {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 0.94rem;
+      word-break: keep-all;
+    }
+
+    .easy-box {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-top: 14px;
+    }
+
+    .easy-title {
+      font-weight: 800;
+      font-size: 0.96rem;
+      margin: 0 0 8px;
+      color: #92400e;
+    }
+
+    .easy-text {
+      margin: 0;
+      white-space: pre-line;
+      font-size: 0.93rem;
+      line-height: 1.65;
+      color: #334155;
+      word-break: keep-all;
+    }
+
+    .structure-box {
+      margin-top: 14px;
+      padding: 16px;
+      border-radius: 14px;
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+    }
+
+    .structure-title {
+      font-weight: 800;
+      font-size: 0.95rem;
+      margin: 0 0 10px;
+      color: var(--text);
+    }
+
+    .structure-list {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.92rem;
+      line-height: 1.58;
+      color: #1e293b;
+      word-break: keep-all;
+    }
+
+    .original-section {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+
+    .original-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .original-label {
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+
+    .원문-link {
+      display: inline-block;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .original-body {
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 0.9rem;
+      color: #334155;
+      line-height: 1.65;
+      white-space: pre-line;
+      word-break: keep-all;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
-
-  <!-- 상단 네비게이션 -->
-  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-2.5 cursor-pointer" onclick="resetFilters()">
-        <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-extrabold text-base shadow-sm">
-          E6
-        </div>
+<body>
+  <div class="container">
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-logo">E6</div>
         <div>
-          <h1 class="text-lg font-extrabold tracking-tight text-slate-900 leading-none">easynews6</h1>
-          <p class="text-[11px] text-slate-500 mt-0.5">매일 오전 6시 자동 브리핑 · 핵심 & 쉬운 요약</p>
+          <p class="brand-title">easynews6</p>
+          <p class="brand-sub">매일 주요 뉴스 브리핑 · 핵심 &amp; 쉬운 요약</p>
         </div>
       </div>
+      <div class="update-pill" id="updatedAtBadge">업데이트 확인 중</div>
+    </header>
 
-      <div class="flex items-center gap-2">
-        <span id="lastUpdatedBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700">
-          업데이트 확인 중...
-        </span>
-      </div>
-    </div>
-  </header>
+    <section>
+      <p class="eyebrow">DAILY NEWS BRIEFING</p>
+      <h1 class="hero-title">오늘 꼭 알아야 할 주요 뉴스</h1>
+      <p class="hero-desc">핵심 요약과 키워드를 먼저 훑어보고, 카드를 눌러 쉬운 해설과 서론·본론·결론 요약을 확인하세요.</p>
 
-  <!-- 메인 컨테이너 -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-7">
-    <section class="mb-7">
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-5">
-        <div>
-          <span class="inline-block text-xs font-bold uppercase tracking-wider text-indigo-600 mb-1">6:00 AM AUTO BRIEFING</span>
-          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">오늘 꼭 알아야 할 주요 뉴스</h2>
-          <p class="text-sm text-slate-500 mt-1">키워드와 3줄 요약을 먼저 훑어보고, 카드를 클릭해 쉬운 해설과 원문을 확인하세요.</p>
+      <div class="controls">
+        <div class="tabs" id="categoryTabs">
+          <button class="tab-btn active" data-cat="전체">전체</button>
+          <button class="tab-btn" data-cat="경제">경제</button>
+          <button class="tab-btn" data-cat="IT/과학">IT/과학</button>
+          <button class="tab-btn" data-cat="사회">사회</button>
+          <button class="tab-btn" data-cat="글로벌">글로벌</button>
         </div>
-
-        <div class="relative w-full md:w-64">
-          <input id="searchInput" type="text" placeholder="키워드, 헤드라인 검색..." oninput="renderNewsList()"
-            class="w-full pl-9 pr-3.5 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition" />
-          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
-          </svg>
-        </div>
+        <input type="search" class="search-input" id="searchInput" placeholder="키워드, 헤드라인 검색..." />
       </div>
 
-      <div id="categoryTabs" class="flex items-center gap-2 overflow-x-auto pb-1">
-        <button data-cat="전체" onclick="selectCategory('전체')" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white transition">전체</button>
-        <button data-cat="경제" onclick="selectCategory('경제')" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">경제</button>
-        <button data-cat="IT/과학" onclick="selectCategory('IT/과학')" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">IT/과학</button>
-        <button data-cat="사회" onclick="selectCategory('사회')" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">사회</button>
-        <button data-cat="글로벌" onclick="selectCategory('글로벌')" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">글로벌</button>
-      </div>
+      <div class="grid" id="newsGrid"></div>
+      <button class="more-btn" id="loadMoreBtn" style="display: none;">이전 뉴스 더 보기</button>
     </section>
+  </div>
 
-    <section id="newsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></section>
-
-    <div id="emptyState" class="hidden text-center py-16 bg-white rounded-2xl border border-slate-200/80">
-      <p class="text-slate-500 text-sm">표시할 기사가 없습니다.</p>
-      <button onclick="resetFilters()" class="mt-3 text-xs font-semibold text-indigo-600 hover:underline">전체 기사 다시 보기</button>
-    </div>
-  </main>
-
-  <footer class="border-t border-slate-200/80 bg-white mt-12">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
-      <p>© 2026 easynews6. AI 자동 뉴스 큐레이션.</p>
-      <p>매일 오전 6시 (KST) 자동 업데이트</p>
-    </div>
-  </footer>
-
-  <!-- 상세 보기 모달 -->
-  <div id="detailModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4 sm:p-6 overflow-y-auto" onclick="closeDetailModal()">
-    <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[90vh] flex flex-col" onclick="event.stopPropagation()">
-      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
-        <div class="flex items-center gap-2 text-xs font-medium text-slate-500">
-          <span id="modalCategory" class="px-2.5 py-0.5 rounded-md font-bold bg-indigo-50 text-indigo-700"></span>
-          <span id="modalSource"></span>
-          <span>·</span>
-          <span id="modalTime"></span>
+  <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-top">
+        <div class="card-meta-left">
+          <span class="badge" id="modalCategory"></span>
+          <span id="modalSourceDate"></span>
         </div>
-        <button onclick="closeDetailModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition">✕</button>
+        <button class="close-btn" id="closeModalBtn" aria-label="닫기">&times;</button>
+      </div>
+      <h2 class="modal-title" id="modalTitle"></h2>
+      <p class="modal-subtitle" id="modalSubtitle"></p>
+      <div class="keywords" id="modalKeywords"></div>
+
+      <div class="easy-box">
+        <p class="easy-title">💡 한눈에 이해하는 쉬운 요약</p>
+        <p class="easy-text" id="modalEasySummary"></p>
       </div>
 
-      <div class="p-6 sm:p-8 overflow-y-auto space-y-6">
-        <div>
-          <h2 id="modalHeadline" class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug"></h2>
-          <p id="modalSubtitle" class="text-sm sm:text-base text-slate-500 font-medium mt-2 leading-relaxed"></p>
-          <div id="modalKeywords" class="flex flex-wrap gap-1.5 mt-3.5"></div>
-        </div>
+      <div class="structure-box">
+        <p class="structure-title">📌 핵심 흐름 요약 (서론 · 본론 · 결론)</p>
+        <ul class="structure-list">
+          <li><strong>서론</strong> · <span id="modalIntro"></span></li>
+          <li><strong>본론</strong> · <span id="modalBody"></span></li>
+          <li><strong>결론</strong> · <span id="modalConclusion"></span></li>
+        </ul>
+      </div>
 
-        <div class="bg-amber-50/80 border border-amber-200/90 rounded-2xl p-5">
-          <div class="flex items-center gap-2 mb-2">
-            <span class="text-base">💡</span>
-            <h3 class="text-sm font-extrabold text-amber-900">한눈에 이해하는 쉬운 요약</h3>
-          </div>
-          <p id="modalEasySummary" class="text-sm sm:text-[15px] text-amber-950/90 leading-relaxed whitespace-pre-line"></p>
+      <div class="original-section">
+        <div class="original-header">
+          <span class="original-label">📰 기사 원문</span>
+          <a class="원문-link" id="modalOriginalLink" href="#" target="_blank" rel="noopener noreferrer">언론사 원문 보기 ↗</a>
         </div>
-
-        <div class="pt-2 border-t border-slate-200">
-          <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center gap-2">
-              <span class="text-base">📰</span>
-              <h3 class="text-sm font-extrabold text-slate-800">기사 원문</h3>
-            </div>
-            <a id="modalOriginalLink" href="#" target="_blank" rel="noopener noreferrer"
-               class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-2.5 py-1 rounded-md transition">
-              언론사 원문 보기 ↗
-            </a>
-          </div>
-          <div id="modalOriginalText" class="text-sm sm:text-[15px] text-slate-700 leading-[1.85] bg-slate-50/70 p-5 rounded-xl border border-slate-100 whitespace-pre-line"></div>
-        </div>
+        <div class="original-body" id="modalOriginalText"></div>
       </div>
     </div>
   </div>
 
   <script>
-    let articles = [];
-    let currentCategory = "전체";
+    let allArticles = [];
+    let selectedCategory = "전체";
+    let searchQuery = "";
+    let visibleCount = 12;
 
-    async function loadArticles() {
-      try {
-        const res = await fetch("./news.json?t=" + Date.now());
-        if (!res.ok) throw new Error("데이터 로드 실패");
-        const data = await res.json();
-        articles = Array.isArray(data) ? data : (data.articles || []);
-        const updatedAt = data.updatedAt || "오늘 06:00 업데이트";
-        document.getElementById("lastUpdatedBadge").textContent = updatedAt;
-      } catch (e) {
-        document.getElementById("lastUpdatedBadge").textContent = "초기화 대기 중";
-        articles = [];
-      }
-      renderNewsList();
-    }
-
-    function selectCategory(cat) {
-      currentCategory = cat;
-      document.querySelectorAll(".cat-btn").forEach(btn => {
-        btn.className = btn.dataset.cat === cat
-          ? "cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white transition"
-          : "cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition";
-      });
-      renderNewsList();
-    }
-
-    function resetFilters() {
-      document.getElementById("searchInput").value = "";
-      selectCategory("전체");
-    }
-
-    function renderNewsList() {
-      const grid = document.getElementById("newsGrid");
-      const emptyState = document.getElementById("emptyState");
-      const query = document.getElementById("searchInput").value.trim().toLowerCase();
-
-      const filtered = articles.filter(item => {
-        const matchCat = currentCategory === "전체" || item.category === currentCategory;
-        const matchQuery = !query ||
-          (item.headline || "").toLowerCase().includes(query) ||
-          (item.subtitle || "").toLowerCase().includes(query) ||
-          (item.summary || "").toLowerCase().includes(query) ||
-          (item.keywords || []).some(k => k.toLowerCase().includes(query));
-        return matchCat && matchQuery;
-      });
-
-      if (filtered.length === 0) {
-        grid.innerHTML = "";
-        emptyState.classList.remove("hidden");
-        return;
-      }
-
-      emptyState.classList.add("hidden");
-      grid.innerHTML = filtered.map((item, idx) => `
-        <article onclick="openDetailModal(${idx})"
-          class="group bg-white rounded-2xl border border-slate-200/90 p-6 hover:border-indigo-300 hover:shadow-lg transition-all duration-200 cursor-pointer flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between text-xs text-slate-400 mb-3">
-              <div class="flex items-center gap-2">
-                <span class="px-2.5 py-0.5 rounded-md font-bold bg-indigo-50 text-indigo-600">${escapeHtml(item.category)}</span>
-                <span class="font-medium text-slate-500">${escapeHtml(item.source)}</span>
-              </div>
-              <span>${escapeHtml(item.time || "06:00")}</span>
-            </div>
-
-            <h3 class="text-lg font-extrabold text-slate-900 group-hover:text-indigo-600 transition-colors leading-snug">
-              ${escapeHtml(item.headline)}
-            </h3>
-
-            <p class="text-[13px] font-medium text-slate-500 mt-1.5 leading-relaxed">
-              ${escapeHtml(item.subtitle)}
-            </p>
-
-            <div class="flex flex-wrap gap-1.5 mt-3.5">
-              ${(item.keywords || []).map(kw => `
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">
-                  #${escapeHtml(kw.replace(/^#/, ''))}
-                </span>
-              `).join("")}
-            </div>
-
-            <p class="text-sm text-slate-600 mt-3 leading-relaxed line-clamp-3">
-              ${escapeHtml(item.summary)}
-            </p>
-          </div>
-
-          <div class="mt-5 pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-indigo-600">
-            <span>쉬운 요약 · 기사 원문 읽기</span>
-            <span>→</span>
-          </div>
-        </article>
-      `).join("");
-    }
-
-    function openDetailModal(idx) {
-      const query = document.getElementById("searchInput").value.trim().toLowerCase();
-      const filtered = articles.filter(item => {
-        const matchCat = currentCategory === "전체" || item.category === currentCategory;
-        const matchQuery = !query ||
-          (item.headline || "").toLowerCase().includes(query) ||
-          (item.subtitle || "").toLowerCase().includes(query) ||
-          (item.summary || "").toLowerCase().includes(query) ||
-          (item.keywords || []).some(k => k.toLowerCase().includes(query));
-        return matchCat && matchQuery;
-      });
-      const item = filtered[idx];
-      if (!item) return;
-
-      document.getElementById("modalCategory").textContent = item.category;
-      document.getElementById("modalSource").textContent = item.source;
-      document.getElementById("modalTime").textContent = item.time || "06:00";
-      document.getElementById("modalHeadline").textContent = item.headline;
-      document.getElementById("modalSubtitle").textContent = item.subtitle;
-      document.getElementById("modalKeywords").innerHTML = (item.keywords || []).map(kw =>
-        `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">#${escapeHtml(kw.replace(/^#/, ''))}</span>`
-      ).join("");
-      document.getElementById("modalEasySummary").textContent = item.easySummary || item.summary;
-      document.getElementById("modalOriginalText").textContent = item.originalText || "원문 본문이 제공되지 않은 기사입니다. 상단 언론사 원문 보기를 이용해 주세요.";
-
-      const linkEl = document.getElementById("modalOriginalLink");
-      if (item.url) {
-        linkEl.href = item.url;
-        linkEl.classList.remove("hidden");
-      } else {
-        linkEl.classList.add("hidden");
-      }
-
-      document.getElementById("detailModal").classList.remove("hidden");
-      document.body.style.overflow = "hidden";
-    }
-
-    function closeDetailModal() {
-      document.getElementById("detailModal").classList.add("hidden");
-      document.body.style.overflow = "";
+    function formatOnlyDate(rawDate, fallbackUpdatedAt = "") {
+      const src = (rawDate || fallbackUpdatedAt || "").trim();
+      const match = src.match(/(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})/);
+      if (!match) return "2026.12.16";
+      const yyyy = match[1];
+      const mm = String(match[2]).padStart(2, "0");
+      const dd = String(match[3]).padStart(2, "0");
+      return `${yyyy}.${mm}.${dd}`;
     }
 
     function escapeHtml(str) {
-      if (!str) return "";
-      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDetailModal(); });
-    loadArticles();
+    function getFilteredArticles() {
+      const q = searchQuery.trim().toLowerCase();
+      return allArticles.filter((item) => {
+        const matchCat = selectedCategory === "전체" || item.category === selectedCategory;
+        if (!matchCat) return false;
+        if (!q) return true;
+        const hay = [
+          item.headline,
+          item.subtitle,
+          item.summary,
+          item.source,
+          ...(item.keywords || [])
+        ].join(" ").toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function render() {
+      const filtered = getFilteredArticles();
+      const grid = document.getElementById("newsGrid");
+      const loadMoreBtn = document.getElementById("loadMoreBtn");
+      const slice = filtered.slice(0, visibleCount);
+
+      if (slice.length === 0) {
+        grid.innerHTML = `<p style="color:#64748b; grid-column: 1 / -1;">조건에 맞는 뉴스가 없습니다.</p>`;
+        loadMoreBtn.style.display = "none";
+        return;
+      }
+
+      grid.innerHTML = slice.map((item) => {
+        const dateStr = formatOnlyDate(item.date);
+        const kws = (item.keywords || []).slice(0, 4).map((k) => `<span class="kw">#${escapeHtml(k)}</span>`).join("");
+        return `
+          <article class="card" data-id="${escapeHtml(item.date + '|' + item.headline)}">
+            <div>
+              <div class="card-meta">
+                <div class="card-meta-left">
+                  <span class="badge">${escapeHtml(item.category || "뉴스")}</span>
+                  <span>${escapeHtml(item.source || "")}</span>
+                </div>
+                <span>${escapeHtml(dateStr)}</span>
+              </div>
+              <h2 class="card-title">${escapeHtml(item.headline || "")}</h2>
+              ${item.subtitle ? `<p class="card-subtitle">${escapeHtml(item.subtitle)}</p>` : ""}
+              ${kws ? `<div class="keywords">${kws}</div>` : ""}
+              <p class="card-summary">${escapeHtml(item.summary || "")}</p>
+            </div>
+            <div class="card-footer">
+              <span>쉬운 요약 · 서론·본론·결론 보기</span>
+              <span>→</span>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      grid.querySelectorAll(".card").forEach((cardEl) => {
+        cardEl.addEventListener("click", () => {
+          const key = cardEl.getAttribute("data-id");
+          const target = allArticles.find((a) => `${a.date}|${a.headline}` === key);
+          if (target) openModal(target);
+        });
+      });
+
+      loadMoreBtn.style.display = filtered.length > visibleCount ? "block" : "none";
+    }
+
+    function openModal(item) {
+      const dateStr = formatOnlyDate(item.date);
+      document.getElementById("modalCategory").textContent = item.category || "뉴스";
+      document.getElementById("modalSourceDate").textContent = `${item.source || ""} · ${dateStr}`;
+      document.getElementById("modalTitle").textContent = item.headline || "";
+      document.getElementById("modalSubtitle").textContent = item.subtitle || "";
+      document.getElementById("modalKeywords").innerHTML = (item.keywords || [])
+        .slice(0, 4)
+        .map((k) => `<span class="kw">#${escapeHtml(k)}</span>`)
+        .join("");
+
+      document.getElementById("modalEasySummary").textContent = item.easySummary || item.summary || "";
+
+      const struct = item.structure || {};
+      document.getElementById("modalIntro").textContent = struct.intro || item.subtitle || item.headline || "";
+      document.getElementById("modalBody").textContent = struct.body || item.summary || "";
+      document.getElementById("modalConclusion").textContent = struct.conclusion || "향후 관련 동향과 시장 반응에 주목할 필요가 있습니다.";
+
+      document.getElementById("modalOriginalText").textContent = item.originalText || item.summary || "";
+      const linkEl = document.getElementById("modalOriginalLink");
+      if (item.url) {
+        linkEl.href = item.url;
+        linkEl.style.display = "inline-block";
+      } else {
+        linkEl.style.display = "none";
+      }
+
+      document.getElementById("detailModal").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("detailModal").classList.remove("open");
+    }
+
+    document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+    document.getElementById("detailModal").addEventListener("click", (e) => {
+      if (e.target.id === "detailModal") closeModal();
+    });
+
+    document.getElementById("categoryTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab-btn");
+      if (!btn) return;
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      selectedCategory = btn.getAttribute("data-cat");
+      visibleCount = 12;
+      render();
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      visibleCount = 12;
+      render();
+    });
+
+    document.getElementById("loadMoreBtn").addEventListener("click", () => {
+      visibleCount += 12;
+      render();
+    });
+
+    async function init() {
+      try {
+        const res = await fetch("./news.json?t=" + Date.now());
+        const data = await res.json();
+        const badgeDate = formatOnlyDate("", data.updatedAt);
+        document.getElementById("updatedAtBadge").textContent = `${badgeDate} 업데이트`;
+        allArticles = Array.isArray(data.articles) ? data.articles : [];
+        allArticles.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+        render();
+      } catch (err) {
+        console.error(err);
+        document.getElementById("updatedAtBadge").textContent = "업데이트 정보 없음";
+        document.getElementById("newsGrid").innerHTML = `<p>뉴스 데이터를 불러오지 못했습니다.</p>`;
+      }
+    }
+
+    init();
   </script>
 </body>
 </html>
