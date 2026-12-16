@@ -2,6 +2,7 @@ import os
 import re
 import json
 import time
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta, date
@@ -13,9 +14,9 @@ model = genai.GenerativeModel("gemini-3.5-flash-lite")
 
 KST = timezone(timedelta(hours=9))
 BACKFILL_START = date(2026, 12, 1)
-BACKFILL_END = date(2026, 12, 16)
+BACKFILL_END = date(2026, 12, 15)
 
-# 2. 공신력 있는 주요 언론사 RSS 목록 (분야별)
+# 2. 공신력 있는 주요 언론사 RSS 목록 (당일/최신 업데이트용)
 RSS_FEEDS = [
     ("경제", "한국경제", "https://www.hankyung.com/feed/economy"),
     ("경제", "매일경제", "https://www.mk.co.kr/rss/30100001/"),
@@ -27,6 +28,15 @@ RSS_FEEDS = [
     ("글로벌", "한국경제", "https://www.hankyung.com/feed/international"),
 ]
 
+# 3. 12월 1일~15일 과거 날짜별 실제 기사 수집용 검색 키워드 (주요 언론사 한정)
+CATEGORY_QUERIES = {
+    "경제": "(한국경제 OR 매일경제 OR 연합뉴스) 경제 증시 금리 환율 수출",
+    "IT/과학": "(전자신문 OR 매일경제 OR 한국경제) AI 반도체 IT 테크 과학",
+    "사회": "(SBS OR 연합뉴스 OR 한국경제) 사회 정책 교육 사건 날씨",
+    "글로벌": "(연합뉴스 OR 한국경제 OR SBS) 미국 중국 글로벌 국제 외교",
+}
+
+TRUSTED_PRESS = ["한국경제", "매일경제", "전자신문", "SBS", "연합뉴스", "KBS", "MBC", "YTN", "조선일보", "중앙일보", "동아일보"]
 CATEGORIES = ["경제", "IT/과학", "사회", "글로벌"]
 
 
@@ -34,23 +44,25 @@ def clean_html(text: str) -> str:
     if not text:
         return ""
     text = re.sub(r"<[^>]+>", " ", text)
-    text = text.replace("&quot;", '"').replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&#39;", "'")
+    text = (
+        text.replace("&quot;", '"')
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&#39;", "'")
+    )
     return re.sub(r"\s+", " ", text).strip()
 
 
-def parse_pub_date(pub_date_str: str) -> str:
-    """RSS pubDate를 YYYY.MM.DD 문자열로 변환 (실패 시 오늘 KST 날짜)"""
-    today_str = datetime.now(KST).strftime("%Y.%m.%d")
+def parse_pub_date(pub_date_str: str, fallback_date: str) -> str:
     if not pub_date_str:
-        return today_str
+        return fallback_date
     raw = pub_date_str.strip()
-    # ISO 형식 (예: 2026-12-16T06:00:00+09:00)
     try:
         dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
         return dt.astimezone(KST).strftime("%Y.%m.%d")
     except Exception:
         pass
-    # RFC 2822 형식 (예: Wed, 16 Dec 2026 06:00:00 +0900)
     for fmt in ("%a, %d %b %Y %H:%M:%S %z", "%a, %d %b %Y %H:%M:%S %Z", "%Y-%m-%d %H:%M:%S", "%Y.%m.%d"):
         try:
             dt = datetime.strptime(raw, fmt)
@@ -59,7 +71,7 @@ def parse_pub_date(pub_date_str: str) -> str:
             return dt.strftime("%Y.%m.%d")
         except Exception:
             continue
-    return today_str
+    return fallback_date
 
 
 def load_existing_data() -> dict:
@@ -75,47 +87,87 @@ def load_existing_data() -> dict:
     return {"updatedAt": "", "articles": []}
 
 
-def fetch_rss_items(target_date_str: str = None, per_category_limit: int = 4) -> list:
-    """공신력 언론사 RSS에서 주요 헤드라인 기사 수집"""
+def fetch_daily_rss_items(today_str: str) -> list:
+    """당일 최신 주요 언론사 RSS 수집"""
     collected = []
     headers = {"User-Agent": "Mozilla/5.0"}
 
     for category, source, url in RSS_FEEDS:
-        cat_count = sum(1 for x in collected if x["category"] == category)
-        if cat_count >= per_category_limit:
+        if sum(1 for x in collected if x["category"] == category) >= 4:
             continue
         try:
             req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=10) as res:
                 xml_data = res.read()
             root = ET.fromstring(xml_data)
-            items = root.findall(".//item")[:8]
-            for item in items:
-                if sum(1 for x in collected if x["category"] == category) >= per_category_limit:
+            for item in root.findall(".//item")[:6]:
+                if sum(1 for x in collected if x["category"] == category) >= 4:
                     break
                 title = clean_html(item.findtext("title") or "")
                 link = (item.findtext("link") or "").strip()
                 desc = clean_html(item.findtext("description") or "")
-                pub_date = parse_pub_date(item.findtext("pubDate") or "")
-
-                if target_date_str and pub_date != target_date_str:
-                    continue
-
+                pub_date = parse_pub_date(item.findtext("pubDate") or "", today_str)
                 if title:
                     collected.append({
                         "category": category,
                         "source": source,
-                        "date": pub_date,
+                        "date": pub_date if pub_date == today_str else today_str,
                         "raw_title": title,
                         "raw_desc": desc,
-                        "url": link
+                        "url": link,
                     })
         except Exception as e:
             print(f"RSS 수집 실패 ({source} - {category}): {e}")
+    return collected
 
-    # 당일 필터로 기사가 적으면 최근 주요 헤드라인으로 보완
-    if target_date_str and len(collected) < 4:
-        return fetch_rss_items(target_date_str=None, per_category_limit=2)
+
+def fetch_historical_day_items(target_day: date) -> list:
+    """특정 날짜(2026.12.01~2026.12.15)의 실제 주요 언론사 기사를 Google 뉴스 RSS로 수집"""
+    day_str = target_day.strftime("%Y.%m.%d")
+    after_str = target_day.strftime("%Y-%m-%d")
+    before_str = (target_day + timedelta(days=1)).strftime("%Y-%m-%d")
+    headers = {"User-Agent": "Mozilla/5.0"}
+    collected = []
+
+    for category, base_query in CATEGORY_QUERIES.items():
+        q = f"{base_query} after:{after_str} before:{before_str}"
+        rss_url = f"https://news.google.com/rss/search?q={urllib.parse.quote(q)}&hl=ko&gl=KR&ceid=KR:ko"
+        try:
+            req = urllib.request.Request(rss_url, headers=headers)
+            with urllib.request.urlopen(req, timeout=10) as res:
+                xml_data = res.read()
+            root = ET.fromstring(xml_data)
+            picked = 0
+            for item in root.findall(".//item")[:10]:
+                if picked >= 4:
+                    break
+                raw_title = clean_html(item.findtext("title") or "")
+                link = (item.findtext("link") or "").strip()
+                desc = clean_html(item.findtext("description") or "")
+                source_el = item.find("source")
+                source_name = clean_html(source_el.text if source_el is not None else "")
+
+                # 제목 끝의 " - 언론사명" 분리
+                if " - " in raw_title:
+                    t_part, s_part = raw_title.rsplit(" - ", 1)
+                    raw_title = t_part.strip()
+                    if not source_name:
+                        source_name = s_part.strip()
+
+                if not any(tp in source_name for tp in TRUSTED_PRESS):
+                    continue
+
+                collected.append({
+                    "category": category,
+                    "source": source_name or "한국경제",
+                    "date": day_str,
+                    "raw_title": raw_title,
+                    "raw_desc": desc,
+                    "url": link,
+                })
+                picked += 1
+        except Exception as e:
+            print(f"{day_str} ({category}) 과거 뉴스 수집 실패: {e}")
 
     return collected
 
@@ -134,25 +186,19 @@ def parse_json_array(raw_text: str) -> list:
     return data
 
 
-def summarize_articles_with_gemini(raw_articles: list, fixed_date: str = None, per_cat_per_day: int = 2) -> list:
+def summarize_day_articles(raw_articles: list, fixed_date: str, per_cat: int = 2) -> list:
     if not raw_articles:
         return []
 
-    date_rule = (
-        f"모든 기사의 'date'는 반드시 '{fixed_date}'로 통일하고, 각 분야({', '.join(CATEGORIES)})마다 가장 주목받는 핵심 헤드라인 기사 {per_cat_per_day}건씩 총 {len(CATEGORIES) * per_cat_per_day}건을 선정해 작성하세요."
-        if fixed_date
-        else "각 기사의 실제 작성일('date', YYYY.MM.DD 형식)을 유지하고, 신문사 헤드라인으로 많이 다뤄지는 핵심 이슈 위주로 정리하세요."
-    )
-
     prompt = f"""
-당신은 주요 언론사(한국경제, 매일경제, 전자신문, SBS뉴스, 연합뉴스 등)의 핵심 헤드라인을 선별해 쉽게 풀어주는 뉴스 에디터입니다.
-아래 수집 데이터를 바탕으로 반드시 순수 JSON 배열만 출력하세요. (마크다운 코드블록 금지)
+당신은 한국경제, 매일경제, 전자신문, SBS뉴스, 연합뉴스 등 공신력 있는 언론사의 핵심 헤드라인을 선별해 쉽게 풀어주는 뉴스 에디터입니다.
+아래 수집 데이터에서 각 분야({', '.join(CATEGORIES)})마다 가장 화제가 된 핵심 헤드라인 기사를 정확히 {per_cat}건씩(총 {len(CATEGORIES) * per_cat}건) 골라 순수 JSON 배열만 출력하세요.
 
 [작성 규칙]
-1. {date_rule}
-2. 'source'는 공신력 있는 언론사명(한국경제, 매일경제, 전자신문, SBS뉴스, 연합뉴스 등)을 유지하세요.
-3. 'summary'는 모바일 화면에서 잘리지 않고 한눈에 파악되도록 공백 포함 100~140자 이내의 완결된 2문장으로 작성하세요. ('...' 말줄임표 금지)
-4. 'easySummary'는 배경지식이 없어도 이해하기 쉽게 일상어와 비유로 풀어쓴 2문단 해설을 유지하세요.
+1. 모든 기사의 'date'는 반드시 '{fixed_date}'로 통일하세요.
+2. 'source'는 공신력 있는 언론사명(한국경제, 매일경제, 전자신문, SBS뉴스, 연합뉴스 등)을 그대로 유지하세요.
+3. 'summary'는 모바일 화면에서 잘리지 않도록 공백 포함 100~140자 이내의 완결된 2문장으로 핵심만 작성하세요. ('...' 말줄임표 금지)
+4. 'easySummary'는 배경지식이 없어도 이해하기 쉽게 일상어와 비유로 풀어쓴 2문단 해설로 작성하세요.
 5. 'structure'는 기사를 빠르게 파악할 수 있도록 서론/본론/결론을 각각 1문장씩 개조식 핵심 문장으로 작성하세요.
 
 [JSON 출력 스키마]
@@ -160,7 +206,7 @@ def summarize_articles_with_gemini(raw_articles: list, fixed_date: str = None, p
   {{
     "category": "경제 | IT/과학 | 사회 | 글로벌 중 택1",
     "source": "언론사명",
-    "date": "YYYY.MM.DD",
+    "date": "{fixed_date}",
     "headline": "핵심이 드러나는 헤드라인",
     "subtitle": "1줄 소제목",
     "keywords": ["키워드1", "키워드2", "키워드3"],
@@ -185,15 +231,12 @@ def summarize_articles_with_gemini(raw_articles: list, fixed_date: str = None, p
             items = parse_json_array(response.text)
             normalized = []
             for row in items:
-                d_str = fixed_date or re.sub(r"[^0-9.]", "", str(row.get("date", "")))[:10]
-                if len(d_str) != 10:
-                    d_str = datetime.now(KST).strftime("%Y.%m.%d")
                 cat = row.get("category") if row.get("category") in CATEGORIES else "경제"
                 struct = row.get("structure") if isinstance(row.get("structure"), dict) else {}
                 normalized.append({
                     "category": cat,
-                    "source": row.get("source") or "한국경제",
-                    "date": d_str,
+                    "source": clean_html(row.get("source") or "한국경제"),
+                    "date": fixed_date,
                     "headline": clean_html(row.get("headline") or ""),
                     "subtitle": clean_html(row.get("subtitle") or ""),
                     "keywords": [str(k).lstrip("#").strip() for k in (row.get("keywords") or []) if str(k).strip()][:4],
@@ -205,30 +248,16 @@ def summarize_articles_with_gemini(raw_articles: list, fixed_date: str = None, p
                         "conclusion": clean_html(struct.get("conclusion") or ""),
                     },
                     "originalText": str(row.get("originalText") or "").strip(),
-                    "url": (row.get("url") or "").strip()
+                    "url": (row.get("url") or "").strip(),
                 })
             return [x for x in normalized if x["headline"]]
         except Exception as e:
-            print(f"Gemini 요약 시도 {attempt + 1} 실패: {e}")
+            print(f"{fixed_date} Gemini 요약 시도 {attempt + 1} 실패: {e}")
             time.sleep(2)
     return []
 
 
-def needs_initial_backfill(existing_articles: list) -> bool:
-    """2026.12.01 ~ 2026.12.16 일별 데이터가 아직 없는 초기 상태인지 판별"""
-    if not existing_articles:
-        return True
-    existing_dates = {a.get("date") for a in existing_articles if a.get("date")}
-    sample_dates = {"2026.12.01", "2026.12.08", "2026.12.16"}
-    return not sample_dates.issubset(existing_dates)
-
-
-def sort_articles_latest_first(articles: list) -> list:
-    """최신 날짜(YYYY.MM.DD)가 상단에 오도록 정렬"""
-    return sorted(articles, key=lambda x: x.get("date", "0000.00.00"), reverse=True)
-
-
-def deduplicate_articles(articles: list) -> list:
+def deduplicate_and_sort(articles: list) -> list:
     seen = set()
     unique = []
     for item in articles:
@@ -236,47 +265,46 @@ def deduplicate_articles(articles: list) -> list:
         if key not in seen:
             seen.add(key)
             unique.append(item)
-    return unique
+    return sorted(unique, key=lambda x: x.get("date", "0000.00.00"), reverse=True)
 
 
 def main():
     existing_data = load_existing_data()
     existing_articles = existing_data.get("articles", [])
+    existing_dates = {a.get("date") for a in existing_articles if a.get("date")}
+
     now_kst = datetime.now(KST)
     today_str = now_kst.strftime("%Y.%m.%d")
 
-    pool_items = fetch_rss_items(target_date_str=None, per_category_limit=4)
-    if not pool_items:
-        print("수집된 RSS 기사가 없습니다.")
-        return
-
     all_articles = list(existing_articles)
 
-    # 최초 1회: 2026.12.01 ~ 2026.12.16 일자별 × 분야별 2건씩 생성
-    if needs_initial_backfill(existing_articles):
-        print("초기 백필(2026.12.01 ~ 2026.12.16)을 진행합니다...")
-        cur = BACKFILL_START
-        backfilled = []
-        while cur <= BACKFILL_END:
-            d_str = cur.strftime("%Y.%m.%d")
-            day_items = summarize_articles_with_gemini(pool_items, fixed_date=d_str, per_cat_per_day=2)
-            print(f"{d_str}: {len(day_items)}건 생성")
-            backfilled.extend(day_items)
-            cur += timedelta(days=1)
-            time.sleep(1)
-        all_articles = backfilled + all_articles
+    # 1. 2026.12.01 ~ 2026.12.15 중 비어 있는 날짜만 실제 해당 날짜 기사로 채우기 (최초 1회)
+    cur = BACKFILL_START
+    while cur <= BACKFILL_END:
+        d_str = cur.strftime("%Y.%m.%d")
+        day_count = sum(1 for a in all_articles if a.get("date") == d_str)
+        if day_count < 8:
+            print(f"{d_str} 기사 수집 및 요약 중...")
+            hist_raw = fetch_historical_day_items(cur)
+            if not hist_raw:
+                hist_raw = fetch_daily_rss_items(d_str)
+            day_items = summarize_day_articles(hist_raw, fixed_date=d_str, per_cat=2)
+            print(f" -> {d_str}: {len(day_items)}건 추가")
+            all_articles = day_items + all_articles
+            time.sleep(1.5)
+        cur += timedelta(days=1)
 
-    # 당일 기사 업데이트 (기존 기사 유지 + 최신 기사가 상위 노출)
-    today_raw = [x for x in pool_items if x.get("date") == today_str]
-    source_for_today = today_raw if len(today_raw) >= 4 else pool_items
-    today_articles = summarize_articles_with_gemini(source_for_today, fixed_date=today_str, per_cat_per_day=2)
+    # 2. 당일(오늘) 최신 기사 업데이트 (기존 기사 유지 + 최신 기사가 상단 노출)
+    today_raw = fetch_daily_rss_items(today_str)
+    if today_raw:
+        today_items = summarize_day_articles(today_raw, fixed_date=today_str, per_cat=2)
+        all_articles = today_items + all_articles
 
-    merged = deduplicate_articles(today_articles + all_articles)
-    final_articles = sort_articles_latest_first(merged)
+    final_articles = deduplicate_and_sort(all_articles)
 
     result = {
         "updatedAt": f"{today_str} 업데이트",
-        "articles": final_articles
+        "articles": final_articles,
     }
 
     with open("news.json", "w", encoding="utf-8") as f:
